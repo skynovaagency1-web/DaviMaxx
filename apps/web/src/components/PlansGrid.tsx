@@ -1,119 +1,90 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 import { PLANS, formatPrice } from "@davimax/core/plans";
+import VitraPricing, { type VitraBilling, type VitraPlan } from "./ui/vitra-glass-pricing";
 import { usePlan } from "./PlanProvider";
 
+const euros = (cents: number) => Math.round(cents) / 100;
+
+/** TV plans as water-glass cards (Vitra). The switch shows yearly billing as a monthly price. */
 export function PlansGrid() {
-  const [yearly, setYearly] = useState(false);
+  const router = useRouter();
   const { plan: current, setPlan, mode, billing } = usePlan();
+  const [note, setNote] = useState("");
+  const form = useRef<HTMLFormElement>(null);
+  const plan = useRef<HTMLInputElement>(null);
+  const interval = useRef<HTMLInputElement>(null);
+
+  const plans: VitraPlan[] = PLANS.map((p) => ({
+    id: p.id,
+    name: p.name,
+    monthly: euros(p.priceMonthlyCents),
+    yearly: euros(p.priceYearlyCents / 12),
+    features: p.highlights,
+    popular: p.id === "standard",
+  }));
+
+  const choose = (p: VitraPlan, b: VitraBilling) => {
+    setNote("");
+    if (mode !== "live") {
+      setPlan(p.id as (typeof PLANS)[number]["id"]);
+      setNote(`Demo mode: you are now on ${p.name}.`);
+      return;
+    }
+    if (p.id === current) {
+      setNote(`${p.name} is already your plan.`);
+      return;
+    }
+    if (p.id === "free") {
+      router.push("/account");
+      return;
+    }
+    if (!billing) {
+      setNote("Paid plans are coming soon.");
+      return;
+    }
+    if (form.current && plan.current && interval.current) {
+      plan.current.value = p.id;
+      interval.current.value = b;
+      form.current.submit();
+    }
+  };
 
   return (
-    <>
-      <div className="mt-8 flex justify-center">
-        <div className="flex rounded-2xl bg-white/5 p-1 text-sm">
-          <button onClick={() => setYearly(false)} className={`rounded-xl px-4 py-2 ${!yearly ? "bg-white/15" : "text-mist"}`}>
-            Monthly
-          </button>
-          <button onClick={() => setYearly(true)} className={`rounded-xl px-4 py-2 ${yearly ? "bg-white/15" : "text-mist"}`}>
-            Yearly <span className="text-amber">· 2 months free</span>
-          </button>
-        </div>
-      </div>
-      <div className="mt-8 grid gap-5 md:grid-cols-3">
-        {PLANS.map((p) => {
-          const popular = p.id === "standard";
-          const price = yearly ? p.priceYearlyCents : p.priceMonthlyCents;
-          const isCurrent = p.id === current;
-          return (
-            <div
-              key={p.id}
-              className={`relative flex flex-col rounded-card p-7 ${
-                popular ? "bg-ink-800 ring-2 ring-violet" : "border border-white/10 bg-ink-900"
-              }`}
-            >
-              {popular && (
-                <span className="btn brand-gradient absolute -top-3 left-7 rounded-full px-3 py-1 text-xs font-bold text-on-accent">
-                  Most popular
-                </span>
-              )}
-              <h2 className="font-display text-xl font-bold">{p.name}</h2>
-              <p className="mt-4 flex items-baseline gap-1">
-                <span className="font-display text-4xl font-semibold">{formatPrice(price)}</span>
-                {price > 0 && <span className="text-mist">/{yearly ? "year" : "month"}</span>}
-              </p>
-              <p className="mt-1 text-sm text-mist">
-                {p.ads ? "With ads" : "No ads"} · {p.maxQuality} · {p.screens} screen{p.screens > 1 ? "s" : ""}
-              </p>
-              <ul className="mt-6 flex-1 space-y-2.5 text-sm">
-                {p.highlights.map((h) => (
-                  <li key={h} className="flex gap-2">
-                    <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-amber" fill="none" stroke="currentColor" strokeWidth="3"><path d="m5 12 5 5 9-10" /></svg>
-                    {h}
-                  </li>
-                ))}
-              </ul>
-              {mode === "live" ? (
-                <PlanAction planId={p.id} name={p.name} yearly={yearly} isCurrent={isCurrent} popular={popular} billing={billing} />
-              ) : (
-                <button
-                  onClick={() => setPlan(p.id)}
-                  disabled={isCurrent}
-                  className={buttonClass(isCurrent, popular)}
-                >
-                  {isCurrent ? "Current plan" : p.id === "free" ? "Switch to Free" : `Choose ${p.name}`}
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {mode === "demo" && (
-        <p className="mt-4 text-center text-xs text-mist/70">
-          Demo mode: choosing a plan switches it instantly so you can preview the experience.
-        </p>
-      )}
-    </>
-  );
-}
-
-function buttonClass(isCurrent: boolean, popular: boolean) {
-  return `mt-8 block w-full rounded-2xl px-5 py-3 text-center font-semibold transition disabled:cursor-default ${
-    isCurrent
-      ? "border border-white/15 text-mist"
-      : popular
-        ? "btn brand-gradient text-on-accent hover:opacity-90"
-        : "bg-white text-on-accent hover:bg-white/90"
-  }`;
-}
-
-/** Live mode: paid plans go to Stripe Checkout; Free and plan changes go through the account page. */
-function PlanAction({
-  planId,
-  name,
-  yearly,
-  isCurrent,
-  popular,
-  billing,
-}: {
-  planId: string;
-  name: string;
-  yearly: boolean;
-  isCurrent: boolean;
-  popular: boolean;
-  billing: boolean;
-}) {
-  if (isCurrent) return <button disabled className={buttonClass(true, popular)}>Current plan</button>;
-  if (planId === "free") {
-    return <Link href="/account" className={buttonClass(false, popular)}>Manage plan</Link>;
-  }
-  if (!billing) return <button disabled className={buttonClass(true, popular)}>Coming soon</button>;
-  return (
-    <form action="/api/checkout" method="post">
-      <input type="hidden" name="plan" value={planId} />
-      <input type="hidden" name="interval" value={yearly ? "yearly" : "monthly"} />
-      <button className={buttonClass(false, popular)}>Choose {name}</button>
-    </form>
+    <div className="mt-10">
+      <VitraPricing
+        plans={plans}
+        defaultSelected={current}
+        currency="€"
+        ctaLabel="Choose this plan"
+        labels={{
+          switch: "Billed yearly",
+          per: "/mo",
+          meta: (p, yearly) => {
+            const src = PLANS.find((x) => x.id === p.id)!;
+            const specs = `${src.ads ? "With ads" : "No ads"} · ${src.maxQuality} · ${src.screens} screen${src.screens > 1 ? "s" : ""}`;
+            if (p.monthly === 0) return specs;
+            return yearly ? `${formatPrice(src.priceYearlyCents)} billed yearly` : specs;
+          },
+          badge: "2 months free",
+          popular: "Most popular",
+          free: "Free",
+          done: mode === "live" ? "One moment" : "Plan selected",
+          announceOn: "Yearly prices shown, two months free.",
+          announceOff: "Monthly prices shown.",
+          section: "Davimaxx TV plans",
+        }}
+        onSelect={choose}
+      />
+      <form ref={form} action="/api/checkout" method="post" hidden>
+        <input ref={plan} type="hidden" name="plan" />
+        <input ref={interval} type="hidden" name="interval" />
+      </form>
+      <p className="mt-4 text-center text-xs text-mist/70" aria-live="polite">
+        {note || (mode === "demo" ? "Demo mode: choosing a plan switches it instantly so you can preview the experience." : "")}
+      </p>
+    </div>
   );
 }
