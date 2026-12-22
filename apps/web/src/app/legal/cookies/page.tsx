@@ -17,8 +17,8 @@ export default function CookiesPage() {
       <h1>Cookies</h1>
       <p>Mise à jour : {LEGAL_UPDATED}.</p>
       <p>
-        Davimaxx n'utilise aujourd'hui que des cookies <strong>strictement nécessaires</strong> au service. Ils sont exemptés de consentement (article 82 de la loi
-        Informatique et Libertés, lignes directrices de la CNIL).
+        Davimaxx dépose lui-même uniquement des cookies <strong>strictement nécessaires</strong> au service, listés ci-dessous. Ils sont exemptés de consentement
+        (article 82 de la loi Informatique et Libertés, lignes directrices de la CNIL). Les publicités de la formule gratuite sont décrites plus bas.
       </p>
       <table>
         <thead>
