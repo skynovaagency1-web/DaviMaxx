@@ -32,8 +32,9 @@ export default function CookiesPage() {
       </table>
       <h2>Mesure d'audience et publicité</h2>
       <p>
-        Si Davimaxx ajoute plus tard une mesure d'audience ou de la publicité personnalisée, ces cookies ne seront déposés qu'après votre accord. Refuser est aussi
-        simple qu'accepter, et vous pouvez changer d'avis à tout moment. Votre choix est conservé 6 mois.
+        La formule gratuite de Davimaxx TV affiche de courtes publicités vidéo, fournies par une régie publicitaire (Google IMA). Sans votre accord, ces publicités
+        ne sont pas personnalisées et la régie ne doit pas suivre votre navigation. La publicité personnalisée et toute mesure d'audience ne sont activées qu'après
+        votre accord. Refuser est aussi simple qu'accepter, et vous pouvez changer d'avis à tout moment. Votre choix est conservé 6 mois.
       </p>
       <CookieSettingsButton />
     </>
