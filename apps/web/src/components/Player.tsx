@@ -12,11 +12,13 @@ import { usePlan } from "./PlanProvider";
 import { KeyArt } from "./KeyArt";
 import { readProgress, readSettings, saveProgress } from "@/lib/tvLibrary";
 import { HEARTBEAT_SEC, VIDEO_PLAY_EVENT, sendHeartbeat } from "@/lib/usage";
+import { VastAd } from "./VastAd";
 
 /**
  * Video player (HLS or MP4) with ad breaks for the free tier.
- * Ads are simulated with a house promo for now; the next step is to request a
- * VAST tag (Google IMA SDK) at each break in `adSchedule`.
+ * With a VAST tag (VAST_TAG_URL, set on the server) each break in `adSchedule`
+ * plays real ads through the Google IMA SDK. Without a tag, or when no ad comes
+ * back (ad blocker, empty inventory), the break shows the house promo instead.
  */
 export function Player({
   title,
@@ -26,6 +28,7 @@ export function Player({
   durationMin,
   episode,
   nextHref,
+  vastTag,
 }: {
   title: Title;
   subtitle?: string;
@@ -39,6 +42,8 @@ export function Player({
   episode?: { s: number; e: number };
   /** Next episode, played automatically when "Autoplay next episode" is on. */
   nextHref?: string;
+  /** VAST ad tag from the ad network. Empty = house promo only. */
+  vastTag?: string;
 }) {
   const router = useRouter();
   const { plan: viewerPlan } = usePlan();
@@ -48,6 +53,8 @@ export function Player({
   const [breaks, setBreaks] = useState<AdBreak[]>([]);
   const [ad, setAd] = useState<AdBreak | null>(null);
   const [remaining, setRemaining] = useState(0);
+  // "vast" while the ad network's ad plays, "house" for our own promo countdown.
+  const [adSource, setAdSource] = useState<"vast" | "house">("house");
   const allowed = src !== null;
   const [watching, setWatching] = useState(false);
 
@@ -120,21 +127,26 @@ export function Player({
   function startAd(b: AdBreak) {
     videoRef.current?.pause();
     setAd(b);
+    setAdSource(vastTag ? "vast" : "house");
     setRemaining(b.durationSec);
     setBreaks((list) => list.filter((x) => x !== b));
   }
 
-  // Ad countdown.
+  function endAd() {
+    setAd(null);
+    videoRef.current?.play().catch(() => {});
+  }
+
+  // House promo countdown (real ads end themselves).
   useEffect(() => {
-    if (!ad) return;
+    if (!ad || adSource === "vast") return;
     if (remaining <= 0) {
-      setAd(null);
-      videoRef.current?.play().catch(() => {});
+      endAd();
       return;
     }
     const id = setTimeout(() => setRemaining((r) => r - 1), 1000);
     return () => clearTimeout(id);
-  }, [ad, remaining]);
+  }, [ad, adSource, remaining]);
 
   // Resume where the viewer stopped, and apply their subtitle choice.
   const lastSave = useRef(0);
@@ -219,7 +231,10 @@ export function Player({
         }}
         poster={relayImg(title.artwork.backdrop)}
       />
-        {ad && (
+        {ad && adSource === "vast" && vastTag && (
+          <VastAd tag={vastTag} video={videoRef.current} onDone={endAd} onFail={() => setAdSource("house")} />
+        )}
+        {ad && adSource === "house" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-ink-800 to-ink-950 p-6 text-center">
             <span className="absolute top-5 right-5 z-10 rounded-md bg-amber px-2 py-0.5 text-xs font-bold text-on-accent">
               AD · {remaining}s

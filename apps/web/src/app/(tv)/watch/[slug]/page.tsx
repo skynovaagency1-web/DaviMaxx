@@ -39,6 +39,7 @@ export default async function WatchPage({
       unlockedBy={access === "purchase" ? "purchase" : "plan"}
       durationMin={episode?.durationMin}
       episode={season && episode ? { s: season.number, e: episode.number } : undefined}
+      vastTag={process.env.VAST_TAG_URL || undefined}
       nextHref={next ? `/watch/${t.slug}?s=${next.s}&e=${next.e}` : undefined}
     />
   );
