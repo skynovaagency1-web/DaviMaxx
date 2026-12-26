@@ -137,4 +137,4 @@ Copy `apps/web/.env.example` to `apps/web/.env.local`. Never commit real keys. I
 Add runtime settings such as `VAST_TAG_URL` as **Secrets** in Cloudflare (Settings → Variables and Secrets): plain-text dashboard variables are removed by the next `wrangler deploy`.
 
 
-Cloudflare Workers Builds deploys `main` automatically. If pushes stop deploying, check Cloudflare → Workers & Pages → streamax → Settings → Build: a "disconnected from your Git account" banner means the GitHub connection must be reconnected (Manage, or Disconnect + Connect).
+Cloudflare Workers Builds deploys `main` automatically (Worker **davimax**, Settings → Builds → Production branch = `main`). After reconnecting GitHub, check that setting: if it falls back to another branch, pushes to `main` only run `wrangler preview` and never go live. If pushes stop deploying, check Cloudflare → Workers & Pages → streamax → Settings → Build: a "disconnected from your Git account" banner means the GitHub connection must be reconnected (Manage, or Disconnect + Connect).
