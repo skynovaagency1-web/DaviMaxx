@@ -107,7 +107,7 @@ Copy `apps/web/.env.example` to `apps/web/.env.local`. Never commit real keys. I
 | `MODERATOR_EMAILS` | secret | Comma-separated accounts allowed into `/admin/moderation` |
 | `NEXT_PUBLIC_COMPANY_FORM`, `_CAPITAL`, `_RCS`, `_VAT`, `_ADDRESS`, `_DIRECTOR` | build | Davi Group details for the legal pages (from the Kbis). Shown as "[à compléter]" until set |
 | `NEXT_PUBLIC_COMPANY_EMAIL`, `NEXT_PUBLIC_PRIVACY_EMAIL`, `NEXT_PUBLIC_LEGAL_EMAIL` | build | Contact addresses on the legal pages |
-| `VAST_TAG_URL` | var | VAST ad tag from the ad network (Google Ad Manager, etc.) for free-plan TV ad breaks. Empty = house promo. Test tag: Google's IMA sample `https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/single_ad_samples&sz=640x480&cust_params=sample_ct%3Dlinear&ciu_szs=300x250%2C728x90&gdfp_req=1&output=vast&unviewed_position_start=1&env=vp&impl=s` |
+| `VAST_TAG_URL` | secret | VAST ad tag from the ad network (Google Ad Manager, etc.) for free-plan TV ad breaks. Empty = house promo. Test tag: Google's IMA sample `https://pubads.g.doubleclick.net/gampad/ads?iu=/21775744923/external/single_ad_samples&sz=640x480&cust_params=sample_ct%3Dlinear&ciu_szs=300x250%2C728x90&gdfp_req=1&output=vast&unviewed_position_start=1&env=vp&impl=s` |
 | `NEXT_PUBLIC_CONSUMER_MEDIATOR` | build | Name and website of the consumer mediator (required in France) |
 
 ## Trust and safety
@@ -133,5 +133,8 @@ Copy `apps/web/.env.example` to `apps/web/.env.local`. Never commit real keys. I
 - Mobile and TV apps
 
 ### Deploys
+
+Add runtime settings such as `VAST_TAG_URL` as **Secrets** in Cloudflare (Settings → Variables and Secrets): plain-text dashboard variables are removed by the next `wrangler deploy`.
+
 
 Cloudflare Workers Builds deploys `main` automatically. If pushes stop deploying, check Cloudflare → Workers & Pages → streamax → Settings → Build: a "disconnected from your Git account" banner means the GitHub connection must be reconnected (Manage, or Disconnect + Connect).
